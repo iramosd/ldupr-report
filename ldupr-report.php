@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Reporte de usuarios y cursos inscritos LearnDash
  * Description: Lista de usuarios con cursos inscritos, iniciados, completados, último acceso y fecha de registro.
- * Version: 1.1.1
+ * Version: 1.1.2
  * Author: Ismael Ramos
  * Text Domain: ldupr-report
  *
@@ -169,7 +169,7 @@ class LDUPR_Report {
 		return implode( ', ', $names );
 	}
 
-	private function get_users_query_args( $search ) {
+	private function get_users_query_args( $search, $role = '' ) {
 		$args = array(
 			'orderby' => 'ID',
 			'order'   => 'ASC',
@@ -180,7 +180,30 @@ class LDUPR_Report {
 			$args['search_columns'] = array( 'user_login', 'user_email', 'display_name' );
 		}
 
+		if ( $role ) {
+			$args['role'] = $role;
+		}
+
 		return $args;
+	}
+
+	private function get_roles_in_use() {
+		global $wp_roles;
+
+		$counts     = count_users();
+		$roles_used = array();
+
+		if ( ! empty( $counts['avail_roles'] ) ) {
+			foreach ( $counts['avail_roles'] as $role_slug => $count ) {
+				if ( $count > 0 ) {
+					$roles_used[ $role_slug ] = isset( $wp_roles->role_names[ $role_slug ] )
+						? translate_user_role( $wp_roles->role_names[ $role_slug ] )
+						: $role_slug;
+				}
+			}
+		}
+
+		return $roles_used;
 	}
 
 	public function render_page() {
@@ -192,9 +215,15 @@ class LDUPR_Report {
 		$learndash_active = function_exists( 'learndash_user_get_enrolled_courses' );
 
 		$search = isset( $_GET['s'] ) ? sanitize_text_field( wp_unslash( $_GET['s'] ) ) : '';
+		$role   = isset( $_GET['role'] ) ? sanitize_key( wp_unslash( $_GET['role'] ) ) : '';
 		$paged  = isset( $_GET['paged'] ) ? max( 1, intval( $_GET['paged'] ) ) : 1;
 
-		$args             = $this->get_users_query_args( $search );
+		$roles_in_use = $this->get_roles_in_use();
+		if ( ! isset( $roles_in_use[ $role ] ) ) {
+			$role = '';
+		}
+
+		$args             = $this->get_users_query_args( $search, $role );
 		$args['number']   = self::PER_PAGE;
 		$args['paged']    = $paged;
 		$user_query        = new WP_User_Query( $args );
@@ -216,8 +245,14 @@ class LDUPR_Report {
 		echo '<input type="hidden" name="page" value="ldupr-report" />';
 		echo '<p class="search-box">';
 		echo '<input type="search" name="s" value="' . esc_attr( $search ) . '" placeholder="Buscar por nombre, usuario o email" />';
+		echo ' <select name="role">';
+		echo '<option value="">Todos los roles</option>';
+		foreach ( $roles_in_use as $role_slug => $role_name ) {
+			echo '<option value="' . esc_attr( $role_slug ) . '"' . selected( $role, $role_slug, false ) . '>' . esc_html( $role_name ) . '</option>';
+		}
+		echo '</select>';
 		echo ' <input type="submit" class="button" value="Buscar" />';
-		if ( $search ) {
+		if ( $search || $role ) {
 			echo ' <a href="' . esc_url( admin_url( 'users.php?page=ldupr-report' ) ) . '" class="button">Limpiar</a>';
 		}
 		echo '</p>';
@@ -227,6 +262,7 @@ class LDUPR_Report {
 			array(
 				'page'         => 'ldupr-report',
 				's'            => $search,
+				'role'         => $role,
 				'ldupr_export' => '1',
 				'_wpnonce'     => $export_nonce,
 			),
@@ -314,7 +350,14 @@ class LDUPR_Report {
 		}
 
 		$search = isset( $_GET['s'] ) ? sanitize_text_field( wp_unslash( $_GET['s'] ) ) : '';
-		$args   = $this->get_users_query_args( $search );
+		$role   = isset( $_GET['role'] ) ? sanitize_key( wp_unslash( $_GET['role'] ) ) : '';
+
+		$roles_in_use = $this->get_roles_in_use();
+		if ( ! isset( $roles_in_use[ $role ] ) ) {
+			$role = '';
+		}
+
+		$args   = $this->get_users_query_args( $search, $role );
 		$args['number'] = -1;
 
 		$users = get_users( $args );
