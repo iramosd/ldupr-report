@@ -58,6 +58,7 @@ class LDUPR_Report {
 
 		$stats = array(
 			'enrolled'         => 0,
+			'not_started'      => 0,
 			'started'          => 0,
 			'completed'        => 0,
 			'avg_progress_pct' => 0,
@@ -145,6 +146,8 @@ class LDUPR_Report {
 		if ( $stats['enrolled'] > 0 ) {
 			$stats['avg_progress_pct'] = round( $progress_pct_sum / $stats['enrolled'] );
 		}
+
+		$stats['not_started'] = $stats['enrolled'] - $stats['started'] - $stats['completed'];
 
 		return $stats;
 	}
@@ -240,6 +243,7 @@ class LDUPR_Report {
 				<th>Email</th>
 				<th>Rol(es)</th>
 				<th>Cursos inscritos</th>
+				<th>Cursos no iniciados</th>
 				<th>Cursos iniciados pero no terminados</th>
 				<th>Cursos completados</th>
 				<th>% Progreso global</th>
@@ -248,7 +252,7 @@ class LDUPR_Report {
 			</tr></thead><tbody>';
 
 		if ( empty( $users ) ) {
-			echo '<tr><td colspan="12">No se encontraron usuarios.</td></tr>';
+			echo '<tr><td colspan="13">No se encontraron usuarios.</td></tr>';
 		}
 
 		foreach ( $users as $user ) {
@@ -267,6 +271,7 @@ class LDUPR_Report {
 			echo '<td>' . esc_html( $user->user_email ) . '</td>';
 			echo '<td>' . esc_html( $roles_display ) . '</td>';
 			echo '<td>' . (int) $stats['enrolled'] . '</td>';
+			echo '<td>' . (int) $stats['not_started'] . '</td>';
 			echo '<td>' . (int) $stats['started'] . '</td>';
 			echo '<td>' . (int) $stats['completed'] . '</td>';
 			echo '<td>' . (int) $stats['avg_progress_pct'] . '%</td>';
@@ -321,7 +326,7 @@ class LDUPR_Report {
 		$output = fopen( 'php://output', 'w' );
 		fwrite( $output, "\xEF\xBB\xBF" ); 
 
-		fputcsv( $output, array( 'ID', 'Username', 'Nombre', 'Apellido', 'Email', 'Rol(es)', 'Cursos inscritos', 'Cursos iniciados pero no terminados', 'Cursos completados', '% Progreso global', 'Último acceso', 'Fecha de registro' ) );
+		fputcsv( $output, array( 'ID', 'Username', 'Nombre', 'Apellido', 'Email', 'Rol(es)', 'Cursos inscritos', 'Cursos no iniciados', 'Cursos iniciados pero no terminados', 'Cursos completados', '% Progreso global', 'Último acceso', 'Fecha de registro' ) );
 
 		foreach ( $users as $user ) {
 			$stats              = $this->get_user_course_stats( $user->ID );
@@ -340,6 +345,7 @@ class LDUPR_Report {
 					$user->user_email,
 					$roles_display,
 					$stats['enrolled'],
+					$stats['not_started'],
 					$stats['started'],
 					$stats['completed'],
 					$stats['avg_progress_pct'] . '%',
