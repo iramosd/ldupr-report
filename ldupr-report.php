@@ -240,7 +240,7 @@ class LDUPR_Report {
 				<th>Email</th>
 				<th>Rol(es)</th>
 				<th>Cursos inscritos</th>
-				<th>Cursos no terminados</th>
+				<th>Cursos iniciados pero no terminados</th>
 				<th>Cursos completados</th>
 				<th>% Progreso global</th>
 				<th>Último acceso</th>
@@ -321,7 +321,7 @@ class LDUPR_Report {
 		$output = fopen( 'php://output', 'w' );
 		fwrite( $output, "\xEF\xBB\xBF" ); 
 
-		fputcsv( $output, array( 'ID', 'Username', 'Nombre', 'Apellido', 'Email', 'Rol(es)', 'Cursos inscritos', 'Cursos no terminados', 'Cursos completados', '% Progreso global', 'Último acceso', 'Fecha de registro' ) );
+		fputcsv( $output, array( 'ID', 'Username', 'Nombre', 'Apellido', 'Email', 'Rol(es)', 'Cursos inscritos', 'Cursos iniciados pero no terminados', 'Cursos completados', '% Progreso global', 'Último acceso', 'Fecha de registro' ) );
 
 		foreach ( $users as $user ) {
 			$stats              = $this->get_user_course_stats( $user->ID );
