@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Reporte de usuarios y cursos inscritos LearnDash
  * Description: Lista de usuarios con cursos inscritos, iniciados, completados, último acceso y fecha de registro.
- * Version: 1.1.2
+ * Version: 1.1.3
  * Author: Ismael Ramos
  * Text Domain: ldupr-report
  *
@@ -361,6 +361,10 @@ class LDUPR_Report {
 		$args['number'] = -1;
 
 		$users = get_users( $args );
+
+		while ( ob_get_level() > 0 ) {
+			ob_end_clean();
+		}
 
 		nocache_headers();
 		header( 'Content-Type: text/csv; charset=utf-8' );
